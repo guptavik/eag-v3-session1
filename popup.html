@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Claude News</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+
+    <header>
+      <div class="header-brand">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+          <circle cx="10" cy="10" r="10" fill="#FF6B35"/>
+          <text x="10" y="14.5" text-anchor="middle" font-family="-apple-system,sans-serif"
+                font-size="13" font-weight="700" fill="white">C</text>
+        </svg>
+        <span class="brand-name">Anthropic News</span>
+      </div>
+      <div class="header-right">
+        <span id="last-updated" class="last-updated"></span>
+        <button id="refresh-btn" class="icon-btn" title="Refresh">
+          <svg id="refresh-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+               stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"/>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="filters" id="filters">
+      <button class="filter-btn active" data-filter="all">All</button>
+      <button class="filter-btn" data-filter="anthropic">Anthropic</button>
+      <button class="filter-btn" data-filter="reddit">Reddit</button>
+      <button class="filter-btn" data-filter="hackernews">HN</button>
+      <button class="filter-btn" data-filter="github">GitHub</button>
+      <button class="filter-btn" data-filter="youtube">YouTube</button>
+      <button class="filter-btn" data-filter="googlenews">Google News</button>
+    </div>
+
+    <div id="content">
+      <div id="loading" class="state-view hidden">
+        <div class="spinner"></div>
+        <p>Fetching latest news…</p>
+      </div>
+
+      <div id="error" class="state-view hidden">
+        <p class="state-icon">⚠️</p>
+        <p id="error-msg">Something went wrong.</p>
+        <button id="retry-btn" class="retry-btn">Try again</button>
+      </div>
+
+      <ul id="items-list"></ul>
+
+      <div id="empty" class="state-view hidden">
+        <p class="state-icon">🔍</p>
+        <p>No items for this filter.</p>
+      </div>
+    </div>
+
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "Anthropic News",
+  "version": "1.0.0",
+  "description": "Aggregated Claude AI & Anthropic news, releases, and updates from all sources",
+  "permissions": ["storage", "alarms"],
+  "host_permissions": [
+    "https://www.anthropic.com/*",
+    "https://www.reddit.com/*",
+    "https://hn.algolia.com/*",
+    "https://api.github.com/*",
+    "https://www.youtube.com/*",
+    "https://news.google.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Anthropic News"
+  }
+}

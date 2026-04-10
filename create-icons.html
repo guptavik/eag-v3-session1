@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Generate Icons</title>
+  <style>
+    body { font-family: sans-serif; padding: 20px; background: #1a1a2e; color: #eee; }
+    canvas { border: 1px solid #333; margin: 8px; border-radius: 8px; }
+    button { margin: 6px; padding: 8px 16px; background: #FF6B35; color: #fff;
+             border: none; border-radius: 6px; cursor: pointer; font-size: 14px; }
+    .row { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    p { margin-bottom: 10px; color: #aaa; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <h2>Claude News — Icon Generator</h2>
+  <p>Click each button to download the icon, then place PNGs inside the <code>icons/</code> folder.</p>
+
+  <div class="row" id="canvases"></div>
+  <div class="row" id="buttons"></div>
+
+  <script>
+    const SIZES = [16, 48, 128];
+
+    function drawIcon(size) {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = size;
+      canvas.title = `${size}×${size}`;
+      const ctx = canvas.getContext('2d');
+
+      // Background with rounded corners
+      const r = size * 0.22;
+      ctx.fillStyle = '#1a1a2e';
+      ctx.beginPath();
+      ctx.moveTo(r, 0);
+      ctx.lineTo(size - r, 0);
+      ctx.quadraticCurveTo(size, 0, size, r);
+      ctx.lineTo(size, size - r);
+      ctx.quadraticCurveTo(size, size, size - r, size);
+      ctx.lineTo(r, size);
+      ctx.quadraticCurveTo(0, size, 0, size - r);
+      ctx.lineTo(0, r);
+      ctx.quadraticCurveTo(0, 0, r, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Orange glow (only for larger sizes)
+      if (size >= 48) {
+        const grad = ctx.createRadialGradient(size/2, size/2, 0, size/2, size/2, size * 0.55);
+        grad.addColorStop(0, 'rgba(255,107,53,0.18)');
+        grad.addColorStop(1, 'rgba(255,107,53,0)');
+        ctx.fillStyle = grad;
+        ctx.fill();
+      }
+
+      // Letter "C"
+      ctx.fillStyle = '#FF6B35';
+      ctx.font = `700 ${Math.round(size * 0.62)}px -apple-system, Arial, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('C', size * 0.52, size * 0.53);
+
+      return canvas;
+    }
+
+    const row   = document.getElementById('canvases');
+    const btns  = document.getElementById('buttons');
+
+    SIZES.forEach(size => {
+      const canvas = drawIcon(size);
+      row.appendChild(canvas);
+
+      const btn = document.createElement('button');
+      btn.textContent = `⬇ icon${size}.png`;
+      btn.onclick = () => {
+        const a = document.createElement('a');
+        a.download = `icon${size}.png`;
+        a.href = canvas.toDataURL('image/png');
+        a.click();
+      };
+      btns.appendChild(btn);
+    });
+  </script>
+</body>
+</html>

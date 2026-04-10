@@ -1,0 +1,214 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ── Base ─────────────────────────────────────────────────────────────────── */
+
+body {
+  width: 460px;
+  max-height: 600px;
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: #0e0e1a;
+  color: #dcdce8;
+  font-size: 13px;
+}
+
+/* ── Header ───────────────────────────────────────────────────────────────── */
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 14px;
+  background: #16162a;
+  border-bottom: 1px solid #23233d;
+  flex-shrink: 0;
+}
+
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: -0.3px;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.last-updated {
+  font-size: 11px;
+  color: #555;
+}
+
+.icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  color: #666;
+  transition: color 0.15s, background 0.15s;
+}
+
+.icon-btn:hover  { color: #ddd; background: #22223a; }
+.icon-btn:active { background: #2a2a4a; }
+.icon-btn:disabled { opacity: 0.4; cursor: default; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinning { animation: spin 0.8s linear infinite; }
+
+/* ── Filters ──────────────────────────────────────────────────────────────── */
+
+.filters {
+  display: flex;
+  gap: 5px;
+  padding: 9px 14px;
+  background: #111122;
+  border-bottom: 1px solid #1d1d32;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex-shrink: 0;
+}
+.filters::-webkit-scrollbar { display: none; }
+
+.filter-btn {
+  padding: 3px 11px;
+  border-radius: 20px;
+  border: 1px solid #252540;
+  background: #1a1a30;
+  color: #888;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+.filter-btn:hover { color: #ccc; border-color: #3a3a60; }
+.filter-btn.active {
+  background: #FF6B35;
+  border-color: #FF6B35;
+  color: #fff;
+  font-weight: 600;
+}
+
+/* ── Content area ─────────────────────────────────────────────────────────── */
+
+#content {
+  overflow-y: auto;
+  max-height: 492px;
+  scrollbar-width: thin;
+  scrollbar-color: #2a2a4a transparent;
+}
+#content::-webkit-scrollbar { width: 4px; }
+#content::-webkit-scrollbar-thumb { background: #2a2a4a; border-radius: 4px; }
+
+/* ── State views (loading / empty / error) ────────────────────────────────── */
+
+.state-view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 48px 20px;
+  color: #555;
+  font-size: 13px;
+  text-align: center;
+}
+
+.state-icon { font-size: 28px; }
+
+.hidden { display: none !important; }
+
+.spinner {
+  width: 26px;
+  height: 26px;
+  border: 3px solid #23233d;
+  border-top-color: #FF6B35;
+  border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+}
+
+.retry-btn {
+  padding: 5px 16px;
+  border-radius: 6px;
+  border: 1px solid #3a3a60;
+  background: #1a1a30;
+  color: #aaa;
+  cursor: pointer;
+  font-size: 12px;
+  transition: background 0.15s, color 0.15s;
+}
+.retry-btn:hover { background: #22223a; color: #fff; }
+
+/* ── News items ───────────────────────────────────────────────────────────── */
+
+#items-list {
+  list-style: none;
+}
+
+.news-item {
+  padding: 11px 14px;
+  border-bottom: 1px solid #17172a;
+  transition: background 0.1s;
+}
+.news-item:hover { background: #12121f; }
+.news-item:last-child { border-bottom: none; }
+
+.item-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 5px;
+}
+
+.source-badge {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 10px;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.time-ago {
+  font-size: 11px;
+  color: #4a4a6a;
+}
+
+.item-title {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: #d0d0e0;
+  text-decoration: none;
+  line-height: 1.4;
+  margin-bottom: 3px;
+  cursor: pointer;
+}
+.item-title:hover { color: #FF6B35; }
+.item-title.no-link { cursor: default; }
+
+.item-desc {
+  font-size: 11.5px;
+  color: #4a4a6a;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
