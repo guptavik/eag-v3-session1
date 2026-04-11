@@ -4,6 +4,10 @@ A Chrome extension that aggregates Claude AI & Anthropic news, releases, and com
 
 ![Manifest V3](https://img.shields.io/badge/Manifest-V3-blue) ![No build step](https://img.shields.io/badge/build-none-green)
 
+## Demo
+
+▶️ [Watch the walkthrough on YouTube](https://youtu.be/ZyKKGeGEfKE)
+
 ## Sources
 
 | Source | Type | Feed |
