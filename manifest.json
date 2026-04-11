@@ -3,15 +3,21 @@
   "name": "Anthropic News",
   "version": "1.0.0",
   "description": "Aggregated Claude AI & Anthropic news, releases, and updates from all sources",
-  "permissions": ["storage", "alarms"],
+  "permissions": ["storage", "alarms", "declarativeNetRequest"],
   "host_permissions": [
     "https://www.anthropic.com/*",
     "https://www.reddit.com/*",
     "https://hn.algolia.com/*",
     "https://api.github.com/*",
-    "https://www.youtube.com/*",
     "https://news.google.com/*"
   ],
+  "declarative_net_request": {
+    "rule_resources": [{
+      "id": "cors_rules",
+      "enabled": true,
+      "path": "rules.json"
+    }]
+  },
   "background": {
     "service_worker": "background.js"
   },

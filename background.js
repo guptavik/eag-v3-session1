@@ -47,6 +47,7 @@ function simpleHash(str) {
 const SOURCES = [
   {
     id: 'anthropic',
+    source: 'anthropic',
     fetch: async () => {
       const r = await fetch('https://www.anthropic.com/rss.xml', {
         headers: { Accept: 'application/rss+xml,application/xml,text/xml' }
@@ -64,6 +65,7 @@ const SOURCES = [
 
   {
     id: 'reddit_claudeai',
+    source: 'reddit',
     fetch: async () => {
       const r = await fetch('https://www.reddit.com/r/ClaudeAI/new.json?limit=25', {
         headers: { 'User-Agent': 'ClaudeNewsExtension/1.0' }
@@ -85,6 +87,7 @@ const SOURCES = [
 
   {
     id: 'reddit_anthropic',
+    source: 'reddit',
     fetch: async () => {
       const r = await fetch('https://www.reddit.com/r/Anthropic/new.json?limit=15', {
         headers: { 'User-Agent': 'ClaudeNewsExtension/1.0' }
@@ -106,6 +109,7 @@ const SOURCES = [
 
   {
     id: 'hackernews',
+    source: 'hackernews',
     fetch: async () => {
       const q = encodeURIComponent('anthropic OR "claude ai" OR "claude 3" OR "claude 4" OR "claude code"');
       const r = await fetch(
@@ -129,6 +133,7 @@ const SOURCES = [
 
   {
     id: 'github_claudecode',
+    source: 'github',
     fetch: async () => {
       const r = await fetch(
         'https://api.github.com/repos/anthropics/claude-code/releases?per_page=10',
@@ -151,6 +156,7 @@ const SOURCES = [
 
   {
     id: 'github_sdk_python',
+    source: 'github',
     fetch: async () => {
       const r = await fetch(
         'https://api.github.com/repos/anthropics/anthropic-sdk-python/releases?per_page=8',
@@ -173,6 +179,7 @@ const SOURCES = [
 
   {
     id: 'github_sdk_ts',
+    source: 'github',
     fetch: async () => {
       const r = await fetch(
         'https://api.github.com/repos/anthropics/anthropic-sdk-typescript/releases?per_page=8',
@@ -195,6 +202,7 @@ const SOURCES = [
 
   {
     id: 'googlenews',
+    source: 'googlenews',
     fetch: async () => {
       const q = encodeURIComponent('Anthropic Claude');
       const r = await fetch(
@@ -211,24 +219,6 @@ const SOURCES = [
     }
   },
 
-  {
-    id: 'youtube',
-    fetch: async () => {
-      // Anthropic's YouTube channel ID — verify at youtube.com/@anthropic-ai if needed
-      const channelId = 'UCVmqdCLQFRy1BNLAL3jzm8w';
-      const r = await fetch(
-        `https://www.youtube.com/feeds/videos.xml?channel_id=${channelId}`
-      );
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      return parseXMLFeed(await r.text()).map(item => ({
-        ...item,
-        source:      'youtube',
-        sourceLabel: 'YouTube',
-        category:    'video',
-        id:          `yt_${simpleHash(item.url)}`,
-      }));
-    }
-  },
 ];
 
 // ─── Core refresh logic ───────────────────────────────────────────────────────
@@ -236,14 +226,23 @@ const SOURCES = [
 async function refreshAllSources() {
   console.log('[Claude News] Refreshing…');
 
-  const results = await Promise.allSettled(SOURCES.map(s => s.fetch()));
+  const { disabled_sources: disabledArr = [] } = await chrome.storage.local.get('disabled_sources');
+  const disabled = new Set(disabledArr);
+  const active = SOURCES.filter(s => !disabled.has(s.source));
+
+  const results = await Promise.allSettled(active.map(s => s.fetch()));
   const allItems = [];
+  const sourceErrors = {}; // track errors per source id for diagnostics
 
   results.forEach((res, i) => {
+    const src = active[i];
     if (res.status === 'fulfilled') {
       allItems.push(...res.value);
+      console.log(`[Claude News] "${src.id}" → ${res.value.length} items`);
     } else {
-      console.warn(`[Claude News] Source "${SOURCES[i].id}" failed:`, res.reason?.message);
+      const msg = res.reason?.message ?? String(res.reason);
+      console.warn(`[Claude News] Source "${src.id}" failed:`, msg);
+      sourceErrors[src.id] = msg;
     }
   });
 
@@ -258,7 +257,7 @@ async function refreshAllSources() {
     .sort((a, b) => new Date(b.publishedAt || 0) - new Date(a.publishedAt || 0))
     .slice(0, 150);
 
-  const cache = { items, lastUpdated: Date.now() };
+  const cache = { items, lastUpdated: Date.now(), sourceErrors };
   await chrome.storage.local.set({ [CACHE_KEY]: cache });
 
   // Badge: count of items from the last 24 h
@@ -267,15 +266,28 @@ async function refreshAllSources() {
   chrome.action.setBadgeText({ text: recentCount > 0 ? String(Math.min(recentCount, 99)) : '' });
   chrome.action.setBadgeBackgroundColor({ color: '#FF6B35' });
 
-  console.log(`[Claude News] Cached ${items.length} items.`);
+  console.log(`[Claude News] Cached ${items.length} items. Errors:`, sourceErrors);
   return cache;
 }
 
 // ─── Extension lifecycle ──────────────────────────────────────────────────────
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener((details) => {
   chrome.alarms.create('refresh', { periodInMinutes: 30 });
-  refreshAllSources();
+  // On fresh install, disable Reddit by default (user can re-enable in settings)
+  if (details.reason === 'install') {
+    chrome.storage.local.get('disabled_sources', (data) => {
+      if (!data.disabled_sources) {
+        chrome.storage.local.set({ disabled_sources: ['reddit'] }, () => {
+          refreshAllSources();
+        });
+      } else {
+        refreshAllSources();
+      }
+    });
+  } else {
+    refreshAllSources();
+  }
 });
 
 chrome.runtime.onStartup.addListener(() => {

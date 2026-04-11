@@ -7,17 +7,19 @@ const SOURCE_META = {
   reddit:     { color: '#FF4500', label: 'Reddit' },
   hackernews: { color: '#FF6600', label: 'HN' },
   github:     { color: '#7C3AED', label: 'GitHub' },
-  youtube:    { color: '#FF0000', label: 'YouTube' },
   googlenews: { color: '#4285F4', label: 'Google News' },
 };
 
 const CACHE_KEY     = 'news_cache';
+const DISABLED_KEY  = 'disabled_sources';
 const STALE_AFTER   = 30 * 60 * 1000; // 30 min
 
 // ─── State ───────────────────────────────────────────────────────────────────
 
-let allItems      = [];
-let currentFilter = 'all';
+let allItems        = [];
+let currentFilter   = 'all';
+let disabledSources = new Set();
+let sourceErrors    = {}; // { sourceId: errorMessage } from last fetch
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -81,9 +83,10 @@ function renderItems() {
   const list  = document.getElementById('items-list');
   const empty = document.getElementById('empty');
 
-  const filtered = currentFilter === 'all'
+  const filtered = (currentFilter === 'all'
     ? allItems
-    : allItems.filter(i => i.source === currentFilter);
+    : allItems.filter(i => i.source === currentFilter))
+    .filter(i => !disabledSources.has(i.source));
 
   if (filtered.length === 0) {
     list.innerHTML = '';
@@ -125,6 +128,15 @@ function getCache() {
   });
 }
 
+function loadDisabledSources() {
+  return new Promise(resolve => {
+    chrome.storage.local.get(DISABLED_KEY, data => {
+      disabledSources = new Set(data[DISABLED_KEY] ?? []);
+      resolve();
+    });
+  });
+}
+
 function requestRefresh() {
   return new Promise((resolve, reject) => {
     chrome.runtime.sendMessage({ type: 'refresh' }, response => {
@@ -135,18 +147,78 @@ function requestRefresh() {
   });
 }
 
+function updateFilterVisibility() {
+  const activeSources = new Set(allItems.map(i => i.source));
+  document.querySelectorAll('.filter-btn[data-filter]').forEach(btn => {
+    const f = btn.dataset.filter;
+    if (f === 'all') return;
+    const visible = activeSources.has(f) && !disabledSources.has(f);
+    btn.style.display = visible ? '' : 'none';
+    if (!visible && currentFilter === f) {
+      currentFilter = 'all';
+      document.querySelector('.filter-btn[data-filter="all"]').classList.add('active');
+      btn.classList.remove('active');
+    }
+  });
+}
+
+function renderSettingsPanel() {
+  const panel = document.getElementById('settings-panel');
+
+  // Build a map: source group → list of fetcher IDs that had errors
+  // sourceErrors keys are fetcher IDs like 'reddit_claudeai', 'github_claudecode', etc.
+  // SOURCE_META keys are source group names like 'reddit', 'github'
+  // We need to check if any fetcher for a group errored
+  const groupErrors = {};
+  Object.entries(sourceErrors).forEach(([fetcherId, msg]) => {
+    // fetcher ids prefix with the group name (reddit_*, github_*, hackernews, googlenews, anthropic)
+    const group = fetcherId.replace(/_.*$/, '');
+    if (!groupErrors[group]) groupErrors[group] = [];
+    groupErrors[group].push(msg);
+  });
+
+  panel.innerHTML = Object.entries(SOURCE_META).map(([key, meta]) => {
+    const errors = groupErrors[key];
+    const hasItems = allItems.some(i => i.source === key);
+    const isDisabled = disabledSources.has(key);
+    let statusHtml = '';
+    if (!isDisabled) {
+      if (hasItems) {
+        statusHtml = `<span class="src-status src-ok" title="Fetching OK">✓</span>`;
+      } else if (errors) {
+        statusHtml = `<span class="src-status src-err" title="${esc(errors.join('; '))}">✗ ${esc(errors[0].slice(0, 40))}</span>`;
+      } else {
+        statusHtml = `<span class="src-status src-warn" title="No items returned">— 0 items</span>`;
+      }
+    }
+    return `
+    <label class="source-toggle-row">
+      <input type="checkbox" class="source-checkbox" data-source="${esc(key)}"
+             ${isDisabled ? '' : 'checked'}>
+      <span class="source-badge" style="background:${meta.color}">${esc(meta.label)}</span>
+      ${statusHtml}
+    </label>`;
+  }).join('');
+}
+
 function applyCache(cache) {
   allItems = cache?.items ?? [];
+  sourceErrors = cache?.sourceErrors ?? {};
+  updateFilterVisibility();
   renderItems();
   const ts = cache?.lastUpdated;
   document.getElementById('last-updated').textContent =
     ts ? `Updated ${lastUpdatedLabel(ts)}` : '';
+  // Refresh settings panel if it's open so status indicators update
+  const panel = document.getElementById('settings-panel');
+  if (!panel.classList.contains('hidden')) renderSettingsPanel();
 }
 
 // ─── Init ─────────────────────────────────────────────────────────────────────
 
 async function init() {
   clearError();
+  await loadDisabledSources();
   const cache = await getCache();
 
   if (cache?.items?.length) {
@@ -200,6 +272,30 @@ document.getElementById('refresh-btn').addEventListener('click', async () => {
 document.getElementById('retry-btn').addEventListener('click', () => {
   clearError();
   init();
+});
+
+// Settings panel toggle
+document.getElementById('settings-btn').addEventListener('click', () => {
+  const panel = document.getElementById('settings-panel');
+  const opening = panel.classList.contains('hidden');
+  panel.classList.toggle('hidden', !opening);
+  if (opening) renderSettingsPanel();
+});
+
+// Source enable/disable checkboxes
+document.getElementById('settings-panel').addEventListener('change', async e => {
+  const cb = e.target.closest('.source-checkbox');
+  if (!cb) return;
+  const source = cb.dataset.source;
+  if (cb.checked) {
+    disabledSources.delete(source);
+  } else {
+    disabledSources.add(source);
+  }
+  await chrome.storage.local.set({ [DISABLED_KEY]: [...disabledSources] });
+  updateFilterVisibility();
+  renderItems();
+  requestRefresh().then(applyCache).catch(() => {});
 });
 
 // Open links in new tab (target="_blank" is unreliable in MV3 popups)
